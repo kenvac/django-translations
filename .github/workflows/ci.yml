@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+        django-version: ["4.2", "5.0"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "Django==${{ matrix.django-version }}"
+          pip install -e .
+      - name: Run a minimal sanity test
+        run: |
+          python - << 'PY'
+          import importlib
+          import sys
+          import django
+          import django.conf
+          django.conf.settings.configure(INSTALLED_APPS=['django.contrib.contenttypes','django_translations'])
+          django.setup()
+          importlib.import_module('django_translations')
+          print('Imported OK')
+          PY
+
